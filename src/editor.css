@@ -32,6 +32,25 @@
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
 
+  /* Preview code syntax tokens (GitHub Dark aligned) */
+  --syn-keyword: #ff7b72;
+  --syn-string: #a5d6ff;
+  --syn-comment: #8b949e;
+  --syn-number: #79c0ff;
+  --syn-func: #d2a8ff;
+  --syn-type: #ffa657;
+  --syn-property: #79c0ff;
+  --syn-tag: #7ee787;
+  --syn-operator: #ff7b72;
+  --syn-meta: #8b949e;
+
+  /* Callout semantic accents (Dark) */
+  --callout-note: #58a6ff;
+  --callout-tip: #3fb950;
+  --callout-important: #a371f7;
+  --callout-warning: #d29922;
+  --callout-caution: #f85149;
+
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
@@ -77,6 +96,25 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.15);
+
+  /* Preview code syntax tokens (GitHub Light aligned) */
+  --syn-keyword: #cf222e;
+  --syn-string: #0a3069;
+  --syn-comment: #6e7781;
+  --syn-number: #0550ae;
+  --syn-func: #8250df;
+  --syn-type: #953800;
+  --syn-property: #0550ae;
+  --syn-tag: #116329;
+  --syn-operator: #cf222e;
+  --syn-meta: #6e7781;
+
+  /* Callout semantic accents (Light) */
+  --callout-note: #0969da;
+  --callout-tip: #1a7f37;
+  --callout-important: #8250df;
+  --callout-warning: #9a6700;
+  --callout-caution: #cf222e;
 }
 
 /* ==========================================
@@ -1455,4 +1493,463 @@ body {
 .onboarding-secondary:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
+}
+
+
+/* ==========================================
+   Sidebar Tabs & Document Outline
+   ========================================== */
+.sidebar-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.sidebar-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 4px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.sidebar-tab:hover {
+  color: var(--text-primary);
+}
+
+.sidebar-tab.active {
+  background: var(--bg-active);
+  color: var(--text-accent);
+  font-weight: 600;
+}
+
+.file-sidebar[data-tab="outline"] .sidebar-files-only {
+  display: none;
+}
+
+.sidebar-outline[hidden],
+#fileTree[hidden] {
+  display: none;
+}
+
+.outline-item {
+  display: flex;
+  align-items: center;
+  width: calc(100% - 8px);
+  margin: 1px 4px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.outline-item:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.outline-item.active {
+  background: var(--bg-active);
+  color: var(--text-accent);
+  font-weight: 600;
+}
+
+.outline-item.outline-level-1 {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.outline-item.outline-level-1.active {
+  color: var(--text-accent);
+}
+
+.outline-item-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================
+   Chinese Find & Replace Panel (@codemirror/search)
+   ========================================== */
+.cm-panels.cm-panels-top {
+  border-bottom: 1px solid var(--border-primary);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.md-search-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+
+.md-search-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.md-search-replace-row {
+  display: none;
+}
+
+.md-search-panel.has-replace .md-search-replace-row {
+  display: flex;
+}
+
+.md-search-spacer {
+  width: 24px;
+  flex-shrink: 0;
+}
+
+.md-search-input {
+  flex: 1 1 140px;
+  min-width: 110px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  outline: none;
+}
+
+.md-search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+.md-search-input.is-invalid {
+  border-color: var(--danger);
+}
+
+.md-search-count {
+  min-width: 52px;
+  text-align: right;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.md-search-count.is-empty {
+  color: var(--danger);
+}
+
+.md-search-flag,
+.md-search-icon-btn,
+.md-search-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.md-search-flag {
+  min-width: 26px;
+  padding: 0 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.md-search-icon-btn {
+  width: 26px;
+  padding: 0;
+}
+
+.md-search-action-btn {
+  padding: 0 10px;
+  border-color: var(--border-primary);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.md-search-flag:hover,
+.md-search-icon-btn:hover,
+.md-search-action-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.md-search-flag.active {
+  background: var(--bg-active);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--text-accent);
+}
+
+.md-search-chevron svg {
+  transform: rotate(0deg);
+}
+
+.md-search-panel.has-replace .md-search-chevron svg {
+  transform: rotate(90deg);
+}
+
+/* ==========================================
+   Preview Code Block Syntax Highlighting (Lezer)
+   ========================================== */
+.markdown-body pre code .tok-keyword,
+.markdown-body pre code .tok-controlKeyword,
+.markdown-body pre code .tok-definitionKeyword,
+.markdown-body pre code .tok-moduleKeyword {
+  color: var(--syn-keyword);
+}
+
+.markdown-body pre code .tok-string,
+.markdown-body pre code .tok-string2,
+.markdown-body pre code .tok-regexp {
+  color: var(--syn-string);
+}
+
+.markdown-body pre code .tok-comment,
+.markdown-body pre code .tok-lineComment,
+.markdown-body pre code .tok-blockComment,
+.markdown-body pre code .tok-docComment {
+  color: var(--syn-comment);
+  font-style: italic;
+}
+
+.markdown-body pre code .tok-number,
+.markdown-body pre code .tok-bool,
+.markdown-body pre code .tok-atom,
+.markdown-body pre code .tok-literal {
+  color: var(--syn-number);
+}
+
+.markdown-body pre code .tok-function,
+.markdown-body pre code .tok-variableName.tok-function,
+.markdown-body pre code .tok-propertyName.tok-function {
+  color: var(--syn-func);
+}
+
+.markdown-body pre code .tok-typeName,
+.markdown-body pre code .tok-className,
+.markdown-body pre code .tok-namespace,
+.markdown-body pre code .tok-labelName {
+  color: var(--syn-type);
+}
+
+.markdown-body pre code .tok-propertyName,
+.markdown-body pre code .tok-attributeName,
+.markdown-body pre code .tok-variableName.tok-definition {
+  color: var(--syn-property);
+}
+
+.markdown-body pre code .tok-tagName {
+  color: var(--syn-tag);
+}
+
+.markdown-body pre code .tok-operator,
+.markdown-body pre code .tok-operatorKeyword {
+  color: var(--syn-operator);
+}
+
+.markdown-body pre code .tok-meta {
+  color: var(--syn-meta);
+}
+
+/* ==========================================
+   GitHub-Style Callouts
+   ========================================== */
+.markdown-body blockquote.md-callout {
+  --callout-color: var(--callout-note);
+  margin: 0 0 16px 0;
+  padding: 10px 14px 10px 16px;
+  border-left: 3px solid var(--callout-color);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: color-mix(in srgb, var(--callout-color) 10%, transparent);
+  color: var(--text-primary);
+}
+
+.markdown-body blockquote.md-callout-note {
+  --callout-color: var(--callout-note);
+}
+
+.markdown-body blockquote.md-callout-tip {
+  --callout-color: var(--callout-tip);
+}
+
+.markdown-body blockquote.md-callout-important {
+  --callout-color: var(--callout-important);
+}
+
+.markdown-body blockquote.md-callout-warning {
+  --callout-color: var(--callout-warning);
+}
+
+.markdown-body blockquote.md-callout-caution {
+  --callout-color: var(--callout-caution);
+}
+
+.markdown-body blockquote.md-callout .md-callout-title {
+  margin: 0 0 6px 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--callout-color);
+}
+
+.markdown-body blockquote.md-callout > :last-child {
+  margin-bottom: 0;
+}
+
+/* ==========================================
+   Mermaid Zoom Affordance & Lightbox
+   ========================================== */
+.mermaid-diagram {
+  position: relative;
+  cursor: zoom-in;
+  transition: border-color var(--transition-fast);
+}
+
+.mermaid-diagram:hover,
+.mermaid-diagram:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.mermaid-diagram::after {
+  content: '点击放大';
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-primary);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.4;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-fast);
+}
+
+.mermaid-diagram:hover::after,
+.mermaid-diagram:focus-visible::after {
+  opacity: 1;
+}
+
+.mermaid-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  background: rgba(13, 17, 23, 0.86);
+  backdrop-filter: blur(4px);
+}
+
+[data-theme="light"] .mermaid-lightbox {
+  background: rgba(246, 248, 250, 0.92);
+}
+
+.mermaid-lightbox-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 12px 16px;
+  flex-shrink: 0;
+}
+
+.mermaid-lightbox-zoom {
+  min-width: 44px;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.mermaid-lightbox-btn {
+  height: 30px;
+  min-width: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.mermaid-lightbox-btn:hover {
+  background: var(--bg-hover);
+}
+
+.mermaid-lightbox-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 24px;
+}
+
+.mermaid-lightbox-canvas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  user-select: none;
+  transform-origin: center center;
+}
+
+.mermaid-lightbox-canvas.is-panning {
+  cursor: grabbing;
+}
+
+.mermaid-lightbox-canvas svg {
+  display: block;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  box-shadow: var(--shadow-lg);
+}
+
+.mermaid-lightbox-hint {
+  padding: 8px 16px 14px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
 }

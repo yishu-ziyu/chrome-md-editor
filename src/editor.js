@@ -10,7 +10,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { oneDark } from '@codemirror/theme-one-dark';
 import { syntaxHighlighting, defaultHighlightStyle, indentOnInput, bracketMatching, foldGutter, foldKeymap } from '@codemirror/language';
 import { closeBrackets, closeBracketsKeymap, autocompletion, completionKeymap } from '@codemirror/autocomplete';
-import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
+import { search, searchKeymap, highlightSelectionMatches, openSearchPanel } from '@codemirror/search';
 import { lintKeymap } from '@codemirror/lint';
 import MarkdownIt from 'markdown-it';
 import mermaid from 'mermaid';
@@ -42,6 +42,14 @@ import {
   normalizeTranslateSettings,
   saveTranslateSettings,
 } from './translate.js';
+import { extractHeadings, findActiveHeadingIndex } from './outline.js';
+import { createChineseSearchPanel, openReplacePanel } from './search-panel.js';
+import { shouldConvertClipboardHtml, clipboardHtmlToMarkdown } from './paste-markdown.js';
+import {
+  calloutPlugin,
+  highlightPreviewCodeBlocks,
+  openMermaidLightbox,
+} from './preview-enhance.js';
 
 /** Visible build stamp so we can tell if Chrome reloaded the new package. */
 export const APP_VERSION = '1.4.3';
@@ -146,6 +154,9 @@ md.use(function taskListPlugin(md) {
     }
   });
 });
+
+// GitHub 风格 Callout（> [!NOTE] / [!TIP] / [!IMPORTANT] / [!WARNING] / [!CAUTION]）
+md.use(calloutPlugin);
 
 // ==========================================
 // 状态管理
@@ -295,6 +306,7 @@ graph LR
     crosshairCursor(),
     highlightActiveLine(),
     highlightSelectionMatches(),
+    search({ createPanel: createChineseSearchPanel, top: true }),
     keymap.of([
       ...closeBracketsKeymap,
       ...defaultKeymap,
@@ -307,6 +319,7 @@ graph LR
       // 自定义快捷键
       { key: 'Mod-s', run: handleSave, preventDefault: true },
       { key: 'Mod-o', run: handleOpen, preventDefault: true },
+      { key: 'Mod-h', run: openReplacePanel, preventDefault: true },
       { key: 'Mod-b', run: () => wrapSelection('**', '**'), preventDefault: true },
       { key: 'Mod-i', run: () => wrapSelection('*', '*'), preventDefault: true },
     ]),
@@ -316,15 +329,17 @@ graph LR
     }),
     EditorView.lineWrapping,
     themeCompartment.of(currentTheme === 'dark' ? oneDark : lightTheme),
-    // 内容变化时更新预览
+    // 内容变化时更新预览与大纲
     EditorView.updateListener.of((update) => {
       if (update.docChanged) {
         updatePreview();
+        scheduleOutlineUpdate();
         updateStatus();
         markModified();
       }
       if (update.selectionSet) {
         updateCursorStatus();
+        updateActiveOutlineHeading();
       }
     }),
   ];
@@ -337,8 +352,9 @@ graph LR
     parent: editorContainer,
   });
 
-  // 初始化预览
+  // 初始化预览与大纲
   updatePreview();
+  renderOutline();
   updateStatus();
 }
 
@@ -378,6 +394,11 @@ async function doUpdatePreview() {
       const { svg } = await mermaid.render(`mermaid-${mermaidCounter}`, source);
       const div = document.createElement('div');
       div.className = 'mermaid-diagram';
+      div.setAttribute('contenteditable', 'false');
+      div.setAttribute('role', 'button');
+      div.setAttribute('tabindex', '0');
+      div.setAttribute('aria-label', '点击放大查看 Mermaid 图表');
+      div.title = '点击放大查看图表';
       div.innerHTML = sanitizeMermaidSvg(svg);
       pre.replaceWith(div);
     } catch (err) {
@@ -388,6 +409,9 @@ async function doUpdatePreview() {
       pre.replaceWith(div);
     }
   }
+
+  // 预览区代码块语法高亮（复用已内置的 Lezer 语法解析，零额外依赖）
+  await highlightPreviewCodeBlocks(previewContainer);
 
   await resolvePreviewImages(previewContainer);
 
@@ -1036,6 +1060,14 @@ function initPreviewLinkNavigation() {
   const previewContainer = document.getElementById('previewContainer');
 
   previewContainer.addEventListener('click', async (event) => {
+    const diagram = event.target.closest?.('.mermaid-diagram');
+    if (diagram && previewContainer.contains(diagram)) {
+      event.preventDefault();
+      event.stopPropagation();
+      openMermaidLightbox(diagram);
+      return;
+    }
+
     const targetUrl = resolvePreviewLinkClickTarget(event.target, previewContainer, {
       currentFileUrl,
     });
@@ -1048,6 +1080,15 @@ function initPreviewLinkNavigation() {
       await openPreviewLink(targetUrl);
     } catch (err) {
       showToast('打开链接失败: ' + err.message, 'error');
+    }
+  });
+
+  previewContainer.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const diagram = event.target.closest?.('.mermaid-diagram');
+    if (diagram && previewContainer.contains(diagram)) {
+      event.preventDefault();
+      openMermaidLightbox(diagram);
     }
   });
 }
@@ -1621,15 +1662,26 @@ function bindEvents() {
   });
   initTranslateSettingsModal();
 
-  // 拦截浏览器默认 Ctrl+S
+  // 拦截浏览器默认 Ctrl+S / Ctrl+O / Ctrl+F / Ctrl+H
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey) {
-      if (e.key === 's') {
+      const key = e.key.toLowerCase();
+      if (key === 's') {
         e.preventDefault();
         handleSave();
-      } else if (e.key === 'o') {
+      } else if (key === 'o') {
         e.preventDefault();
         handleOpen();
+      } else if ((key === 'f' || key === 'h') && editor && currentViewMode !== 'preview') {
+        const insideModal = e.target?.closest?.('.modal-backdrop, .mermaid-lightbox');
+        if (!insideModal && !editor.dom.contains(e.target)) {
+          e.preventDefault();
+          if (key === 'h') {
+            openReplacePanel(editor);
+          } else {
+            openSearchPanel(editor);
+          }
+        }
       }
     }
   });
@@ -1673,35 +1725,64 @@ function bindEvents() {
 }
 
 function initPasteImageSupport() {
+  // 使用捕获阶段拦截，确保在 CodeMirror 内置 paste 处理器之前运行，避免富文本和纯文本被粘贴两遍
   editor.contentDOM.addEventListener('paste', async (event) => {
-    const items = Array.from(event.clipboardData?.items || []);
+    const clipboard = event.clipboardData;
+    if (!clipboard) return;
+
+    // 分支 1：剪贴板含图片 → 保存并插入图片 Markdown
+    const items = Array.from(clipboard.items || []);
     const imageItem = items.find((item) => item.type.startsWith('image/'));
+    if (imageItem) {
+      const file = imageItem.getAsFile();
+      if (!file) return;
 
-    if (!imageItem) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
 
-    const file = imageItem.getAsFile();
-    if (!file) return;
+      try {
+        const { imagePath, storageMode } = await persistPastedImage(file);
+        const markdown = buildPastedImageMarkdown({
+          alt: 'pasted-image',
+          imagePath,
+        });
 
-    event.preventDefault();
+        insertMarkdownSnippet(markdown);
 
-    try {
-      const { imagePath, storageMode } = await persistPastedImage(file);
-      const markdown = buildPastedImageMarkdown({
-        alt: 'pasted-image',
-        imagePath,
-      });
-
-      insertMarkdownSnippet(markdown);
-
-      if (storageMode === 'file') {
-        showToast(`图片已保存并插入: ${imagePath}`, 'success');
-      } else {
-        showToast('图片已以内嵌 data URL 插入 Markdown', 'success');
+        if (storageMode === 'file') {
+          showToast(`图片已保存并插入: ${imagePath}`, 'success');
+        } else {
+          showToast('图片已以内嵌 data URL 插入 Markdown', 'success');
+        }
+      } catch (err) {
+        showToast('粘贴图片失败: ' + err.message, 'error');
       }
-    } catch (err) {
-      showToast('粘贴图片失败: ' + err.message, 'error');
+      return;
     }
-  });
+
+    // 分支 2：剪贴板含语义富文本 HTML → 经 DOMPurify 清洗后转为干净 Markdown
+    const html = clipboard.getData('text/html') || '';
+    const plainText = clipboard.getData('text/plain') || '';
+    if (html && shouldConvertClipboardHtml(html, plainText)) {
+      const converted = clipboardHtmlToMarkdown(html, {
+        sanitizeHtml: sanitizePreviewHtml,
+      });
+      if (converted) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const sel = editor.state.selection.main;
+        editor.dispatch({
+          changes: { from: sel.from, to: sel.to, insert: converted },
+          selection: { anchor: sel.from + converted.length },
+        });
+        editor.focus();
+        showToast('已转为 Markdown 粘贴', 'success');
+        return;
+      }
+    }
+
+    // 分支 3：纯文本或代码编辑器剪贴板 → 走 CodeMirror 默认粘贴
+  }, true);
 }
 
 function insertMarkdownSnippet(snippet) {
@@ -2008,7 +2089,138 @@ function toggleSidebar(forceState) {
   }
 }
 
+let currentOutlineHeadings = [];
+let outlineUpdateTimer = null;
+let currentSidebarTab = localStorage.getItem('md-sidebar-tab') === 'outline' ? 'outline' : 'files';
+
+function scheduleOutlineUpdate() {
+  clearTimeout(outlineUpdateTimer);
+  outlineUpdateTimer = setTimeout(() => {
+    renderOutline();
+  }, 120);
+}
+
+function setSidebarTab(tab) {
+  const nextTab = tab === 'outline' ? 'outline' : 'files';
+  currentSidebarTab = nextTab;
+  localStorage.setItem('md-sidebar-tab', nextTab);
+
+  const sidebar = document.getElementById('fileSidebar');
+  const fileTree = document.getElementById('fileTree');
+  const outlineTree = document.getElementById('outlineTree');
+  const tabFiles = document.getElementById('tabFiles');
+  const tabOutline = document.getElementById('tabOutline');
+
+  if (sidebar) sidebar.dataset.tab = nextTab;
+  if (fileTree) fileTree.hidden = nextTab !== 'files';
+  if (outlineTree) outlineTree.hidden = nextTab !== 'outline';
+
+  if (tabFiles) {
+    tabFiles.classList.toggle('active', nextTab === 'files');
+    tabFiles.setAttribute('aria-selected', nextTab === 'files' ? 'true' : 'false');
+  }
+  if (tabOutline) {
+    tabOutline.classList.toggle('active', nextTab === 'outline');
+    tabOutline.setAttribute('aria-selected', nextTab === 'outline' ? 'true' : 'false');
+  }
+
+  if (nextTab === 'outline') {
+    renderOutline();
+  }
+}
+
+function jumpToOutlineHeading(heading) {
+  if (!heading) return;
+
+  if (editor && currentViewMode !== 'preview') {
+    const pos = Math.min(heading.from, editor.state.doc.length);
+    editor.dispatch({
+      selection: { anchor: pos },
+      effects: EditorView.scrollIntoView(pos, { y: 'start', yMargin: 24 }),
+    });
+    editor.focus();
+  }
+
+  if (currentViewMode !== 'edit') {
+    const previewContainer = document.getElementById('previewContainer');
+    const previewHeadings = previewContainer?.querySelectorAll('h1, h2, h3, h4, h5, h6');
+    const target = previewHeadings?.[heading.index];
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  updateActiveOutlineHeading(heading.index);
+}
+
+function updateActiveOutlineHeading(forcedIndex = null) {
+  const outlineTree = document.getElementById('outlineTree');
+  if (!outlineTree || currentOutlineHeadings.length === 0) return;
+
+  let activeIdx = forcedIndex;
+  if (activeIdx === null && editor) {
+    const line = editor.state.doc.lineAt(editor.state.selection.main.head).number;
+    activeIdx = findActiveHeadingIndex(currentOutlineHeadings, line);
+  }
+
+  const items = outlineTree.querySelectorAll('.outline-item');
+  items.forEach((btn, idx) => {
+    const isActive = idx === activeIdx;
+    btn.classList.toggle('active', isActive);
+    if (isActive) {
+      btn.setAttribute('aria-current', 'location');
+    } else {
+      btn.removeAttribute('aria-current');
+    }
+  });
+}
+
+function renderOutline() {
+  const outlineTree = document.getElementById('outlineTree');
+  if (!outlineTree || !editor) return;
+
+  const headings = extractHeadings(editor.state.doc.toString());
+  currentOutlineHeadings = headings;
+  outlineTree.textContent = '';
+
+  if (headings.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'sidebar-empty';
+    const p = document.createElement('p');
+    p.textContent = '当前文档暂无标题';
+    empty.appendChild(p);
+    outlineTree.appendChild(empty);
+    return;
+  }
+
+  const minLevel = Math.min(...headings.map((h) => h.level));
+  const frag = document.createDocumentFragment();
+
+  for (const heading of headings) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `outline-item outline-level-${heading.level}`;
+    btn.style.paddingLeft = `${10 + (heading.level - minLevel) * 12}px`;
+    btn.title = heading.text;
+
+    const textSpan = document.createElement('span');
+    textSpan.className = 'outline-item-text';
+    textSpan.textContent = heading.text;
+    btn.appendChild(textSpan);
+
+    btn.addEventListener('click', () => jumpToOutlineHeading(heading));
+    frag.appendChild(btn);
+  }
+
+  outlineTree.appendChild(frag);
+  updateActiveOutlineHeading();
+}
+
 function initFileSidebar() {
+  // 侧边栏「文件 / 大纲」切换
+  document.getElementById('tabFiles')?.addEventListener('click', () => setSidebarTab('files'));
+  document.getElementById('tabOutline')?.addEventListener('click', () => setSidebarTab('outline'));
+
   // 打开文件夹
   document.getElementById('btnOpenFolder').addEventListener('click', handleOpenFolder);
 
@@ -2030,12 +2242,13 @@ function initFileSidebar() {
   const toggleBtn = document.createElement('div');
   toggleBtn.className = 'sidebar-toggle';
   toggleBtn.id = 'sidebarToggle';
-  toggleBtn.title = '展开文件浏览器';
+  toggleBtn.title = '展开侧边栏';
   toggleBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9,6 15,12 9,18"/></svg>`;
   toggleBtn.addEventListener('click', () => toggleSidebar(false));
   editorMain.insertBefore(toggleBtn, editorMain.querySelector('.editor-panel'));
 
-  // 恢复侧边栏状态
+  // 恢复侧边栏切页与展开状态
+  setSidebarTab(currentSidebarTab);
   if (isSidebarCollapsed) {
     toggleSidebar(true);
   }
