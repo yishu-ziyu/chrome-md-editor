@@ -101,11 +101,24 @@ export function convertNode(node) {
       return `\`${childText}\``;
     case 'pre': {
       const codeEl = node.querySelector('code');
-      const lang = codeEl?.className?.match(/language-(\w+)/)?.[1] || '';
+      const lang = codeEl?.className?.match(/language-([a-zA-Z0-9_+#.-]+)/)?.[1] || '';
       const code = codeEl ? codeEl.textContent : childText;
       return `\`\`\`${lang}\n${code.trimEnd()}\n\`\`\`\n\n`;
     }
-    case 'blockquote':
+    case 'blockquote': {
+      if (node.classList?.contains('md-callout')) {
+        const typeMatch = String(node.className || '').match(/md-callout-(note|tip|important|warning|caution)/i);
+        const marker = typeMatch ? typeMatch[1].toUpperCase() : 'NOTE';
+        const bodyText = Array.from(node.childNodes)
+          .filter((n) => !(n.nodeType === ELEMENT_NODE && n.classList?.contains('md-callout-title')))
+          .map(convertNode)
+          .join('')
+          .trim();
+        const quotedBody = bodyText
+          ? '\n' + bodyText.split('\n').map((l) => (l ? `> ${l}` : '>')).join('\n')
+          : '';
+        return `> [!${marker}]${quotedBody}\n\n`;
+      }
       return (
         childText
           .trim()
@@ -113,6 +126,7 @@ export function convertNode(node) {
           .map((l) => `> ${l}`)
           .join('\n') + '\n\n'
       );
+    }
     case 'ul': {
       let result = '';
       for (const li of node.children) {

@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 Format based on Keep a Changelog.
 Project uses Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+
+- Sidebar 「文件 / 大纲」 switcher with heading hierarchy navigation and active-section tracking
+- Built-in Chinese Find & Replace panel (`Ctrl/Cmd+F`, `Ctrl/Cmd+H`) with live match counts (`X / Y`) and case/whole-word/regex toggles
+- Smart clipboard rich-HTML to Markdown paste (image → sanitized rich HTML → plain text, preserving code-editor plain pastes)
+- Preview fenced code block syntax highlighting (using bundled Lezer grammars matched to dark/light themes), GitHub-style Callouts (`> [!NOTE]` / `[!TIP]` / `[!IMPORTANT]` / `[!WARNING]` / `[!CAUTION]` with WYSIWYG round-trip), and click-to-zoom Mermaid diagram lightbox
+- Thanks to `@zhangweildlh` for the thoughtful feature suggestions and community feedback that inspired this release
+
 ## [1.4.3] - 2026-08-21
 
 ### Security
