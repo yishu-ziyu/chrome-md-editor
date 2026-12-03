@@ -52,7 +52,7 @@ import {
 } from './preview-enhance.js';
 
 /** Visible build stamp so we can tell if Chrome reloaded the new package. */
-export const APP_VERSION = '1.4.3';
+export const APP_VERSION = '1.5.0';
 import {
   getPresetDefaultModel,
   getTranslatePreset,

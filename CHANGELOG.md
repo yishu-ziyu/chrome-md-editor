@@ -5,15 +5,22 @@ All notable changes to this project are documented in this file.
 Format based on Keep a Changelog.
 Project uses Semantic Versioning.
 
-## [Unreleased]
+## [1.5.0] - 2026-12-03
+
+First public release shipping the `1.4.3` security hardening together with editor and preview enhancements.
 
 ### Added
 
 - Sidebar 「文件 / 大纲」 switcher with heading hierarchy navigation and active-section tracking
 - Built-in Chinese Find & Replace panel (`Ctrl/Cmd+F`, `Ctrl/Cmd+H`) with live match counts (`X / Y`) and case/whole-word/regex toggles
-- Smart clipboard rich-HTML to Markdown paste (image → sanitized rich HTML → plain text, preserving code-editor plain pastes)
+- Smart clipboard rich-HTML to Markdown paste (image -> sanitized rich HTML -> plain text, preserving code-editor plain pastes)
 - Preview fenced code block syntax highlighting (using bundled Lezer grammars matched to dark/light themes), GitHub-style Callouts (`> [!NOTE]` / `[!TIP]` / `[!IMPORTANT]` / `[!WARNING]` / `[!CAUTION]` with WYSIWYG round-trip), and click-to-zoom Mermaid diagram lightbox
 - Thanks to `@zhangweildlh` for the thoughtful feature suggestions and community feedback that inspired this release
+
+### Security & Maintenance
+
+- Upgraded `dompurify` (3.5.1), `markdown-it` (15.0.3), `mermaid` (12.4.1), and `vite` (8.4.1) for a clean `npm audit`
+- Removed stray root test markdown files (`test-file.md`, `test-translate-en.md`)
 
 ## [1.4.3] - 2026-08-21
 

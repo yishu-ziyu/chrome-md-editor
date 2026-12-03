@@ -3,9 +3,9 @@
 本地 Markdown 编辑器 Chrome 扩展。
 不上传文件、不依赖后端；在浏览器里直接打开、编辑、预览本地 `.md`。
 
-**最新已发布版本：[v1.4.2](https://github.com/yishu-ziyu/chrome-md-editor/releases/tag/v1.4.2)**  
-**下载：** [chrome-md-editor-v1.4.2.zip](https://github.com/yishu-ziyu/chrome-md-editor/releases/download/v1.4.2/chrome-md-editor-v1.4.2.zip)  
-**安全更新待发布：源码 v1.4.3 已修复预览 XSS 和翻译代理边界，以上 v1.4.2 下载不包含修复。** 请先按下方开发步骤构建 v1.4.3；发布验收见 [安全发布清单](docs/security-release.md)。
+**最新已发布版本：[v1.5.0](https://github.com/yishu-ziyu/chrome-md-editor/releases/tag/v1.5.0)**  
+**下载：** [chrome-md-editor-v1.5.0.zip](https://github.com/yishu-ziyu/chrome-md-editor/releases/download/v1.5.0/chrome-md-editor-v1.5.0.zip)  
+**安全升级建议：** `v1.5.0` 包含预览 HTML / Mermaid XSS 加固、翻译代理边界收紧与依赖安全升级，建议仍在使用 `v1.4.2` 及更早版本的用户替换 `dist/` 并重载扩展（校验与追溯说明见 [安全发布清单](docs/security-release.md)）。
 
 **许可：** [MIT](./LICENSE)
 
@@ -172,10 +172,10 @@ No upload for normal editing.
 3. Enable **Allow access to file URLs** in the extension details.
 4. Click the toolbar icon, or drag a `.md` file into Chrome.
 
-Security update: source v1.4.3 contains security fixes that are absent from the published v1.4.2 ZIP. Build from source until a verified release is available.
+Security note: `v1.5.0` ships the preview XSS sanitization, strict Mermaid rendering, and locked-down translation proxy fixes. Users on `v1.4.2` or earlier should upgrade.
 
 After upgrading: replace the loaded `dist/` files with the new package, **Reload** the extension, close old editor tabs, open a new one.
-The toolbar should show the release version (currently **v1.4.2**).
+The toolbar should show the release version (**v1.5.0**).
 
 ### Features (short)
 
