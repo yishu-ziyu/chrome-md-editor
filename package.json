@@ -20,13 +20,14 @@
     "@codemirror/theme-one-dark": "^6.1.2",
     "@codemirror/view": "^6.36.4",
     "codemirror": "^6.0.1",
-    "dompurify": "^3.4.16",
-    "markdown-it": "^14.3.2",
-    "mermaid": "^11.17.2"
+    "dompurify": "^3.5.1",
+    "markdown-it": "^15.0.3",
+    "mermaid": "^12.4.1"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "linkedom": "^0.18.13",
     "playwright": "^1.61.1",
-    "vite": "^6.4.3"
+    "vite": "^8.4.1"
   }
 }
