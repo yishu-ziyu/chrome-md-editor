@@ -62,10 +62,13 @@ import {
 // ==========================================
 // Mermaid 初始化
 // ==========================================
+// 关闭 htmlLabels 以使用原生 SVG <text> 渲染节点文字，确保在 DOMPurify 严格 SVG 清洗下不丢失标签
 mermaid.initialize({
   startOnLoad: false,
   theme: 'dark',
   securityLevel: 'strict',
+  htmlLabels: false,
+  flowchart: { htmlLabels: false },
   fontFamily: 'sans-serif',
 });
 
@@ -1416,6 +1419,8 @@ function toggleTheme() {
     startOnLoad: false,
     theme: currentTheme === 'dark' ? 'dark' : 'default',
     securityLevel: 'strict',
+    htmlLabels: false,
+    flowchart: { htmlLabels: false },
     fontFamily: 'sans-serif',
   });
   // 重新渲染预览中的 Mermaid
@@ -2268,6 +2273,8 @@ function init() {
       startOnLoad: false,
       theme: 'default',
       securityLevel: 'strict',
+      htmlLabels: false,
+      flowchart: { htmlLabels: false },
       fontFamily: 'sans-serif',
     });
   }

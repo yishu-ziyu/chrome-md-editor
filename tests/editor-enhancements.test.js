@@ -162,3 +162,15 @@ test('tokenizeCodeBlock highlights known languages losslessly and skips mermaid'
   const mermaidSegs = await tokenizeCodeBlock('graph LR\n  A --> B', 'mermaid');
   assert.deepEqual(mermaidSegs, [{ text: 'graph LR\n  A --> B', className: '' }]);
 });
+
+test('all mermaid.initialize calls keep strict security and disable htmlLabels so SVG text survives DOMPurify', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/editor.js', import.meta.url), 'utf8');
+  const blocks = [...src.matchAll(/mermaid\.initialize\(\{[\s\S]*?\}\);/g)].map((m) => m[0]);
+  assert.ok(blocks.length >= 3, `expected at least 3 mermaid.initialize blocks, got ${blocks.length}`);
+  for (const block of blocks) {
+    assert.match(block, /securityLevel:\s*'strict'/);
+    assert.match(block, /htmlLabels:\s*false/);
+    assert.match(block, /flowchart:\s*\{\s*htmlLabels:\s*false\s*\}/);
+  }
+});
