@@ -1462,49 +1462,104 @@ function setViewMode(mode) {
 // ==========================================
 // 拖拽分屏调整
 // ==========================================
+const SPLIT_RATIO_KEY = 'md-editor-split-ratio';
+const SPLIT_MIN_RATIO = 0.2;
+const SPLIT_MAX_RATIO = 0.8;
+
+function clampSplitRatio(ratio) {
+  if (!Number.isFinite(ratio)) return 0.5;
+  return Math.min(SPLIT_MAX_RATIO, Math.max(SPLIT_MIN_RATIO, ratio));
+}
+
+// 比例只写 CSS 变量，由 [data-mode="split"] 规则消费；
+// 不再写内联 style.flex，否则切回单一模式时内联样式会压过样式表，留下空白区。
+function applySplitRatio(ratio) {
+  const editorMain = document.getElementById('editorMain');
+  if (!editorMain) return;
+  const pct = clampSplitRatio(ratio) * 100;
+  editorMain.style.setProperty('--split-editor-grow', pct.toFixed(3));
+  editorMain.style.setProperty('--split-preview-grow', (100 - pct).toFixed(3));
+}
+
+function loadSplitRatio() {
+  const raw = Number(localStorage.getItem(SPLIT_RATIO_KEY));
+  return raw > 0 ? clampSplitRatio(raw) : 0.5;
+}
+
 function initResizer() {
   const resizer = document.getElementById('resizer');
   const editorPanel = document.getElementById('editorPanel');
   const previewPanel = document.getElementById('previewPanel');
   const editorMain = document.getElementById('editorMain');
+  if (!resizer || !editorPanel || !previewPanel || !editorMain) return;
 
-  let isResizing = false;
+  applySplitRatio(loadSplitRatio());
 
-  resizer.addEventListener('mousedown', (e) => {
-    isResizing = true;
+  let dragging = false;
+  let pendingX = 0;
+  let frame = 0;
+  let ratio = loadSplitRatio();
+  let metrics = null;
+
+  const commit = () => {
+    frame = 0;
+    if (!dragging || !metrics) return;
+    const avail = metrics.areaWidth - metrics.resizerWidth;
+    if (avail <= 0) return;
+    ratio = clampSplitRatio(
+      (pendingX - metrics.areaLeft - metrics.resizerWidth / 2) / avail,
+    );
+    applySplitRatio(ratio);
+  };
+
+  resizer.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || editorMain.dataset.mode !== 'split') return;
+    e.preventDefault();
+    dragging = true;
+    pendingX = e.clientX;
+    // 分栏区宽度 = 两面板 + 分隔条，不能拿 editorMain 的宽度当分母（它含侧边栏）
+    metrics = {
+      areaLeft: editorPanel.getBoundingClientRect().left,
+      areaWidth: editorPanel.offsetWidth + resizer.offsetWidth + previewPanel.offsetWidth,
+      resizerWidth: resizer.offsetWidth,
+    };
+    resizer.setPointerCapture(e.pointerId);
+    editorMain.classList.add('is-resizing');
     resizer.classList.add('dragging');
-    document.body.style.cursor = 'col-resize';
-    document.body.style.userSelect = 'none';
+  });
 
-    const startX = e.clientX;
-    const totalWidth = editorMain.offsetWidth;
-    const startEditorWidth = editorPanel.offsetWidth;
+  resizer.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    pendingX = e.clientX;
+    // 每帧最多写一次，避免高频重排
+    if (!frame) frame = requestAnimationFrame(commit);
+  });
 
-    function onMouseMove(e) {
-      if (!isResizing) return;
-      const dx = e.clientX - startX;
-      const newEditorWidth = startEditorWidth + dx;
-      const editorPercent = (newEditorWidth / totalWidth) * 100;
-
-      if (editorPercent > 20 && editorPercent < 80) {
-        editorPanel.style.flex = `0 0 ${editorPercent}%`;
-        previewPanel.style.flex = `0 0 ${100 - editorPercent}%`;
-      }
+  const finish = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    if (frame) {
+      cancelAnimationFrame(frame);
+      commit();
     }
-
-    function onMouseUp() {
-      isResizing = false;
-      resizer.classList.remove('dragging');
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
-      document.removeEventListener('mousemove', onMouseMove);
-      document.removeEventListener('mouseup', onMouseUp);
-
-      if (editor) editor.requestMeasure();
+    if (e && resizer.hasPointerCapture?.(e.pointerId)) {
+      resizer.releasePointerCapture(e.pointerId);
     }
+    editorMain.classList.remove('is-resizing');
+    resizer.classList.remove('dragging');
+    localStorage.setItem(SPLIT_RATIO_KEY, String(ratio));
+    if (editor) editor.requestMeasure();
+  };
 
-    document.addEventListener('mousemove', onMouseMove);
-    document.addEventListener('mouseup', onMouseUp);
+  resizer.addEventListener('pointerup', finish);
+  resizer.addEventListener('pointercancel', finish);
+
+  // 双击分隔条恢复等分
+  resizer.addEventListener('dblclick', () => {
+    ratio = 0.5;
+    applySplitRatio(ratio);
+    localStorage.setItem(SPLIT_RATIO_KEY, '0.5');
+    if (editor) editor.requestMeasure();
   });
 }
 
