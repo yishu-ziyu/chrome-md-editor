@@ -326,7 +326,6 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: flex var(--transition-normal);
 }
 
 .editor-panel {
@@ -428,6 +427,7 @@ body {
   position: relative;
   z-index: 5;
   flex-shrink: 0;
+  touch-action: none; /* 指针事件接管，避免触摸时同时滚动 */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -504,6 +504,33 @@ body {
 .editor-main[data-mode="preview"] .preview-panel {
   flex: 1;
   border-left: none;
+}
+
+/* 双栏宽度比例：flex-basis 为 0，只按 grow 分配分栏区空间；
+   比例写在 #editorMain 的 CSS 变量上，单栏模式完全不受影响。 */
+.editor-main[data-mode="split"] .editor-panel,
+.editor-main[data-mode="split"] .preview-panel {
+  min-width: 0;
+}
+
+.editor-main[data-mode="split"] .editor-panel {
+  flex: var(--split-editor-grow, 1) 1 0;
+}
+
+.editor-main[data-mode="split"] .preview-panel {
+  flex: var(--split-preview-grow, 1) 1 0;
+}
+
+/* 拖拽中：关掉子树命中测试与选区，避免每帧 hover 重绘与文字选中抖动 */
+.editor-main.is-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.editor-main.is-resizing .editor-container,
+.editor-main.is-resizing .preview-container,
+.editor-main.is-resizing .panel-header {
+  pointer-events: none;
 }
 
 /* ==========================================
