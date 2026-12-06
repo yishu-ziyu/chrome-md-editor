@@ -1457,7 +1457,7 @@ function initResizer() {
 
   const commit = () => {
     frame = 0;
-    if (!dragging || !metrics) return;
+    if (metrics == null) return; // 拖拽结束后仍允许用 pendingX 做最后一次提交
     const avail = metrics.areaWidth - metrics.resizerWidth;
     if (avail <= 0) return;
     ratio = clampSplitRatio(
@@ -1491,11 +1491,15 @@ function initResizer() {
 
   const finish = (e) => {
     if (!dragging) return;
-    dragging = false;
+    // 先吃掉挂在 rAF 里的最后一帧（若有），再落盘；
+    // 反过来会在 commit 里因 dragging 已被置 false 而跳过最终位置
     if (frame) {
       cancelAnimationFrame(frame);
-      commit();
+      frame = 0;
     }
+    if (e?.clientX != null) pendingX = e.clientX; // pointerup 自带坐标，别丢
+    dragging = false;
+    commit();
     if (e && resizer.hasPointerCapture?.(e.pointerId)) {
       resizer.releasePointerCapture(e.pointerId);
     }
