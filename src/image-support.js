@@ -56,7 +56,7 @@ function resolveDirectoryRelativePath(baseDir, relativePath) {
 function toFileUrl(path) {
   const normalized = normalizeSlashes(path);
   if (WINDOWS_ABSOLUTE_PATH_PATTERN.test(normalized)) {
-    return `file:///${encodeURI(normalized)}`;
+    return `file:///${encodeURI(normalized).replace(/%25(?=[0-9a-f]{2})/gi, '%')}`;
   }
 
   return `file://${encodeURI(normalized)}`;
