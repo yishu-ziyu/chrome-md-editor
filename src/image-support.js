@@ -71,6 +71,10 @@ export function resolvePreviewImageSource(src, context = {}) {
   if (!trimmed) return null;
 
   const normalized = normalizeSlashes(trimmed);
+  if (WINDOWS_ABSOLUTE_PATH_PATTERN.test(normalized)) {
+    return toFileUrl(normalized);
+  }
+
   const scheme = schemeOf(normalized);
 
   if (scheme) {
@@ -81,10 +85,6 @@ export function resolvePreviewImageSource(src, context = {}) {
   }
 
   if (normalized.startsWith('/')) {
-    return toFileUrl(normalized);
-  }
-
-  if (WINDOWS_ABSOLUTE_PATH_PATTERN.test(normalized)) {
     return toFileUrl(normalized);
   }
 

@@ -453,3 +453,19 @@ test('callTranslateApi DeepL path builds expected result', async () => {
 
   assert.deepEqual(out, ['你好']);
 });
+
+test('custom translation uses the configured origin without redirecting or sending cookies', async () => {
+  const { callTranslateApi } = await import('../src/translate.js');
+  const settings = {presetId:'oneapi', model:'example', apiKey:'fixture', baseUrl:'http://localhost:3000/v1'};
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({url,init});
+    return Response.json({choices:[{message:{content:'["译文"]'}}]});
+  };
+  assert.deepEqual(await callTranslateApi(['text'], settings, {fetchImpl}), ['译文']);
+  assert.equal(calls[0].url,'http://localhost:3000/v1/chat/completions');
+  assert.equal(calls[0].init.redirect,'error');
+  assert.equal(calls[0].init.credentials,'omit');
+  await assert.rejects(callTranslateApi(['text'], {...settings, useCustomEndpoint:true, baseUrl:'http://example.org/v1'}, {fetchImpl}), /HTTPS/);
+  assert.equal(calls.length,1);
+});

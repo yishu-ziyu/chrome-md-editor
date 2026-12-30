@@ -98,6 +98,10 @@ const PREVIEW_PURIFY_CONFIG = {
 };
 
 DOMPurify.addHook('uponSanitizeAttribute', (_node, data) => {
+  if (_node.nodeName === 'IMG' && data.attrName === 'src' && /^[a-z]:[\\/]/i.test(data.attrValue)) {
+    data.attrValue = resolvePreviewImageSource(data.attrValue);
+    return;
+  }
   if (data.attrName !== 'href') return;
   const v = String(data.attrValue || '').trim().toLowerCase();
   if (
