@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseHTML } from 'linkedom';
+import { parseHTML } from './dom-helper.js';
 import MarkdownIt from 'markdown-it';
 import { EditorState } from '@codemirror/state';
 import { SearchQuery } from '@codemirror/search';
@@ -11,7 +11,7 @@ import { shouldConvertClipboardHtml, clipboardHtmlToMarkdown } from '../src/past
 import { calloutPlugin, tokenizeCodeBlock } from '../src/preview-enhance.js';
 import { htmlToMarkdown } from '../src/html-to-markdown.js';
 
-function linkedomParse(html) {
+function fixtureDocument(html) {
   return parseHTML(`<!doctype html><html><body>${html}</body></html>`).document;
 }
 
@@ -87,23 +87,23 @@ test('countSearchMatches & formatMatchCount report current/total, invalid regex,
 // ==========================================
 test('shouldConvertClipboardHtml distinguishes rich web HTML from IDE code copies and Markdown plain text', () => {
   assert.equal(
-    shouldConvertClipboardHtml('<h2>标题</h2><p>包含<strong>加粗</strong></p>', '标题 包含加粗', linkedomParse),
+    shouldConvertClipboardHtml('<h2>标题</h2><p>包含<strong>加粗</strong></p>', '标题 包含加粗', fixtureDocument),
     true,
   );
   assert.equal(
     shouldConvertClipboardHtml(
       '<div style="color:#d4d4d4;font-family:Menlo, monospace"><span>const x = 1;</span></div>',
       'const x = 1;',
-      linkedomParse,
+      fixtureDocument,
     ),
     false,
   );
   assert.equal(
-    shouldConvertClipboardHtml('<p># 已经是 Markdown</p>', '# 已经是 Markdown', linkedomParse),
+    shouldConvertClipboardHtml('<p># 已经是 Markdown</p>', '# 已经是 Markdown', fixtureDocument),
     false,
   );
   assert.equal(
-    shouldConvertClipboardHtml('<span>plain text</span>', 'plain text', linkedomParse),
+    shouldConvertClipboardHtml('<span>plain text</span>', 'plain text', fixtureDocument),
     false,
   );
 });
@@ -123,7 +123,7 @@ test('clipboardHtmlToMarkdown converts semantic HTML cleanly and strips unsafe c
     </div>
   `;
 
-  const md = clipboardHtmlToMarkdown(html, { parseHtml: linkedomParse });
+  const md = clipboardHtmlToMarkdown(html, { parseHtml: fixtureDocument });
   assert.match(md, /^## 发布说明/m);
   assert.match(md, /\*\*粗体\*\*/);
   assert.match(md, /\*斜体\*/);

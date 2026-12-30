@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseHTML } from 'linkedom';
+import { parseHTML } from './dom-helper.js';
 
 import {
   applyBilingualTranslations,

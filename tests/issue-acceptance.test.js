@@ -8,7 +8,7 @@ import { readFileSync, mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
-import { parseHTML } from 'linkedom';
+import { parseHTML } from './dom-helper.js';
 
 import { resolvePreviewImageSource } from '../src/image-support.js';
 import { htmlToMarkdown, normalizeMarkdown } from '../src/html-to-markdown.js';
