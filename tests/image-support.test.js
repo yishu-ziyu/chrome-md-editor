@@ -80,3 +80,11 @@ test('buildPastedImageMarkdown supports base64 image sources', () => {
     '![pasted-image](data:image/png;base64,abc)'
   );
 });
+
+test('Windows drive paths become local file URLs before scheme checks', () => {
+  assert.equal(resolvePreviewImageSource('C:\\notes\\my photo.png'), 'file:///C:/notes/my%20photo.png');
+  assert.equal(resolvePreviewImageSource('D:/notes/image.png'), 'file:///D:/notes/image.png');
+  assert.equal(resolvePreviewImageSource('D:relative.png'), null);
+  const rendered = 'D:/notes/my%20%E5%9B%BE.png';
+  assert.equal(resolvePreviewImageSource(rendered), 'file:///' + rendered);
+});

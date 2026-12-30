@@ -361,9 +361,24 @@ export async function callTranslateApi(texts, settings, { fetchImpl } = {}) {
   }
   if (!texts.length) return [];
 
-  const fetchFn = (url, init) => extensionFetch(url, init, { fetchImpl });
-
   const endpoint = resolveTranslateEndpoint(cfg);
+  const fetchFn = async (url, init) => {
+    if (!cfg.useCustomEndpoint && cfg.presetId !== 'oneapi') {
+      return extensionFetch(url, init, { fetchImpl });
+    }
+    // User-configured services use the browser's ordinary CORS rules, with no extra host permissions.
+    const target = new URL(url);
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(target.hostname);
+    if (target.username || target.password || target.origin !== new URL(endpoint.baseUrl).origin ||
+        !(target.protocol === 'https:' || (local && target.protocol === 'http:'))) {
+      throw new Error('自定义翻译地址请使用 HTTPS，只有本机服务可用 HTTP。');
+    }
+    try {
+      return await (fetchImpl || globalThis.fetch)(url, { ...init, redirect: 'error', credentials: 'omit' });
+    } catch {
+      throw new Error('无法连接自定义翻译服务，请核对网址及服务端的跨域访问设置。');
+    }
+  };
   if (endpoint.kind === 'deepl') {
     return translateWithDeepL(texts, { ...cfg, ...endpoint }, fetchFn);
   }

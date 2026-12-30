@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseHTML } from 'linkedom';
+import { parseHTML } from './dom-helper.js';
 
 import {
   findMarkAncestor,
@@ -9,7 +9,7 @@ import {
   unwrapElement,
 } from '../src/preview-format.js';
 
-// linkedom Range is incomplete (no setStart) — test pure helpers + unwrap only.
+// Exercise the pure helpers and unwrap behavior here.
 // toggleMarkOnRange is exercised in the browser.
 
 function setup(html) {
